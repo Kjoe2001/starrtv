@@ -4,9 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SIGNAL — live worldwide television</title>
-<!-- Google AdSense — publisher ca-pub-0635411137497187 (enabled per owner request) -->
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-0635411137497187"
-        crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
 <style>
   :root{
@@ -176,12 +173,20 @@
   .skip-tog input{accent-color:var(--amber);width:13px;height:13px;cursor:pointer}
   .skip-tog:hover{color:var(--ink)}
 
-  /* ad rail */
-  .ad-rail{padding:10px 18px;border-bottom:1px solid var(--line);background:var(--panel);
-    min-height:60px;display:flex;align-items:center;justify-content:center}
-  .ad-rail::before{content:'advertisement';position:absolute;font-family:var(--mono);
-    font-size:8px;letter-spacing:.2em;color:var(--ink-faint);text-transform:uppercase;
-    transform:translateY(-22px)}
+  /* house ad banner (static) */
+  .ad-rail{display:block;text-decoration:none;border-bottom:1px solid var(--line);
+    background:linear-gradient(90deg,var(--panel) 0%,#1c1812 100%);
+    border-left:2px solid var(--amber);transition:background .15s}
+  .ad-rail:hover{background:linear-gradient(90deg,var(--panel-2) 0%,#241d12 100%)}
+  .ad-inner{display:flex;align-items:center;gap:16px;padding:11px 18px;flex-wrap:wrap}
+  .ad-copy{flex:1;min-width:180px}
+  .ad-kicker{font-family:var(--mono);font-size:9px;letter-spacing:.22em;text-transform:uppercase;
+    color:var(--amber);margin-bottom:3px}
+  .ad-line{font-size:12.5px;color:var(--ink-dim);font-weight:500}
+  .ad-cta{display:flex;align-items:center;gap:7px;font-family:var(--mono);font-size:13px;
+    font-weight:700;color:#1a1206;background:var(--amber);padding:8px 14px;border-radius:7px;
+    white-space:nowrap;letter-spacing:.02em}
+  .ad-rail:hover .ad-cta{background:var(--amber-deep)}
 
   /* ---- modal ---- */
   .modal{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:50;display:none;
@@ -294,21 +299,19 @@
       </div>
     </div>
 
-    <!-- ===================================================================
-         AD SLOT — inert by default. Set ENABLE_ADS = true in the script
-         below to activate. Publisher: ca-pub-0635411137497187
-         NOTE: serving ads against third-party live TV streams may violate
-         AdSense content policy and put the whole account at risk. Enable
-         only on content you have rights to.
-    ==================================================================== -->
-    <div class="ad-rail" id="adRail" style="display:none">
-      <ins class="adsbygoogle"
-           style="display:block"
-           data-ad-client="ca-pub-0635411137497187"
-           data-ad-slot="0000000000"
-           data-ad-format="auto"
-           data-full-width-responsive="true"></ins>
-    </div>
+    <!-- House ad banner — static, no external ad network -->
+    <a class="ad-rail" id="adRail" href="tel:+233275777714">
+      <div class="ad-inner">
+        <div class="ad-copy">
+          <div class="ad-kicker">Advertise your brand here</div>
+          <div class="ad-line">Reach thousands of live-TV viewers · sponsorships &amp; ad spots open</div>
+        </div>
+        <div class="ad-cta">
+          <svg viewBox="0 0 24 24" width="15" height="15"><path d="M6.6 10.8a15.5 15.5 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1 11.4 11.4 0 0 0 .57 3.6 1 1 0 0 1-.25 1z" fill="currentColor"/></svg>
+          +233 27 577 7714
+        </div>
+      </div>
+    </a>
 
     <div class="grid-head">
       <div class="ttl"><span class="fl" id="gridFlag">🌍</span><span id="gridTitle">All channels</span></div>
@@ -607,21 +610,9 @@ document.addEventListener('keydown',e=>{
   else if(e.key.toLowerCase()==='f')$('fsBtn').click();
 });
 
-/* ===================================================================
-   GOOGLE ADSENSE — ENABLED.
-   Publisher ca-pub-0635411137497187. Enabled at the owner's explicit
-   request for this site. NOTE: serving ads against third-party live TV
-   streams may violate AdSense content policy; enforcement is account-
-   level and can suspend the entire publisher account, not just this site.
-=================================================================== */
-const ENABLE_ADS = true;
-function initAds(){
-  if(!ENABLE_ADS) return;
-  $('adRail').style.display='block';
-  // loader script is already in <head>; just request the ad fill
-  try{ (window.adsbygoogle=window.adsbygoogle||[]).push({}); }catch(e){}
-}
-initAds();
+/* House ad banner is static HTML (see .ad-rail above) — no ad network,
+   no external script, no account risk. Edit the copy or phone number
+   directly in the markup. */
 
 /* ---------- search ---------- */
 let st;
