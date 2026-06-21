@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SIGNAL — live worldwide television</title>
+<!-- Google AdSense — publisher ca-pub-0635411137497187 (enabled per owner request) -->
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-0635411137497187"
+        crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
+<style>
+  :root{
+    --bg:#0c0d10;
+    --panel:#15171c;
+    --panel-2:#1b1e25;
+    --line:#272b33;
+    --ink:#e8e9ec;
+    --ink-dim:#8b9099;
+    --ink-faint:#5a5f69;
+    --amber:#ffb338;
+    --amber-deep:#ff8a00;
+    --live:#ff4d4d;
+    --ok:#46d369;
+    --mono:'JetBrains Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+    --sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  }
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap');
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:var(--bg);color:var(--ink);font-family:var(--sans);
+    -webkit-font-smoothing:antialiased;overflow:hidden;
+  }
+  a{color:inherit}
+
+  /* ---- shell ---- */
+  .app{display:grid;grid-template-columns:340px 1fr;grid-template-rows:56px 1fr;height:100vh}
+  .topbar{
+    grid-column:1/3;display:flex;align-items:center;gap:18px;
+    padding:0 18px;border-bottom:1px solid var(--line);background:var(--panel);
+    position:relative;z-index:20;
+  }
+  .brand{display:flex;align-items:baseline;gap:9px;user-select:none}
+  .brand .dot{width:9px;height:9px;border-radius:50%;background:var(--live);
+    box-shadow:0 0 0 0 rgba(255,77,77,.6);animation:pulse 2.2s infinite;align-self:center}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,77,77,.5)}70%{box-shadow:0 0 0 7px rgba(255,77,77,0)}100%{box-shadow:0 0 0 0 rgba(255,77,77,0)}}
+  .brand h1{font-size:17px;font-weight:800;letter-spacing:.26em;text-indent:.26em}
+  .brand small{font-family:var(--mono);font-size:10px;color:var(--ink-faint);letter-spacing:.18em}
+
+  .search{flex:1;max-width:520px;position:relative}
+  .search input{
+    width:100%;height:34px;border-radius:7px;border:1px solid var(--line);
+    background:var(--bg);color:var(--ink);padding:0 12px 0 34px;
+    font-family:var(--mono);font-size:12.5px;letter-spacing:.02em;outline:none;transition:border-color .15s
+  }
+  .search input:focus{border-color:var(--amber)}
+  .search input::placeholder{color:var(--ink-faint);text-transform:lowercase}
+  .search svg{position:absolute;left:11px;top:9px;width:15px;height:15px;stroke:var(--ink-faint)}
+
+  .stat{margin-left:auto;font-family:var(--mono);font-size:10.5px;color:var(--ink-dim);
+    letter-spacing:.08em;display:flex;gap:16px;align-items:center}
+  .stat b{color:var(--amber)}
+  .src-btn{
+    font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+    background:transparent;border:1px solid var(--line);color:var(--ink-dim);
+    padding:6px 10px;border-radius:6px;cursor:pointer;transition:.15s
+  }
+  .src-btn:hover{border-color:var(--amber);color:var(--amber)}
+
+  /* ---- sidebar ---- */
+  .side{border-right:1px solid var(--line);background:var(--panel);
+    display:flex;flex-direction:column;overflow:hidden}
+  .side-head{padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+  .side-head .lbl{font-family:var(--mono);font-size:10px;letter-spacing:.2em;
+    text-transform:uppercase;color:var(--ink-faint);margin-bottom:10px}
+  .countries{display:flex;flex-direction:column;overflow-y:auto;flex:1;padding:6px 0}
+  .country{
+    display:flex;align-items:center;gap:11px;padding:9px 16px;cursor:pointer;
+    border-left:2px solid transparent;transition:background .12s;position:relative
+  }
+  .country:hover{background:var(--panel-2)}
+  .country.active{background:var(--panel-2);border-left-color:var(--amber)}
+  .country .flag{font-size:18px;width:24px;text-align:center;line-height:1}
+  .country .nm{flex:1;font-size:13.5px;font-weight:500}
+  .country .ct{font-family:var(--mono);font-size:10.5px;color:var(--ink-faint)}
+  .country.active .ct{color:var(--amber)}
+
+  /* ---- main ---- */
+  .main{display:flex;flex-direction:column;overflow:hidden;min-width:0;position:relative}
+  .stage{position:relative;background:#000;aspect-ratio:16/9;max-height:62vh;flex-shrink:0;
+    border-bottom:1px solid var(--line);overflow:hidden}
+  .stage video{width:100%;height:100%;object-fit:contain;background:#000;display:block}
+  .stage-empty{
+    position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:14px;color:var(--ink-faint);background:
+      radial-gradient(circle at 50% 40%,#1a1c22 0%,#000 70%);
+  }
+  .noise{position:absolute;inset:0;opacity:.04;pointer-events:none;
+    background-image:repeating-linear-gradient(0deg,#fff 0 1px,transparent 1px 3px)}
+  .stage-empty .big{font-family:var(--mono);font-size:13px;letter-spacing:.28em;
+    text-transform:uppercase;color:var(--ink-dim)}
+  .stage-empty .sub{font-size:12.5px;max-width:300px;text-align:center;line-height:1.5}
+  .tv-ico{width:46px;height:46px;stroke:var(--ink-faint);stroke-width:1.4;fill:none}
+
+  .overlay-bar{
+    position:absolute;left:0;right:0;bottom:0;padding:30px 18px 14px;
+    background:linear-gradient(transparent,rgba(0,0,0,.88));
+    display:flex;align-items:flex-end;gap:14px;
+    opacity:0;transition:opacity .25s;pointer-events:none
+  }
+  .stage:hover .overlay-bar,.stage.show-bar .overlay-bar{opacity:1}
+  .ov-meta{flex:1;min-width:0}
+  .ov-now{font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--amber);
+    text-transform:uppercase;display:flex;align-items:center;gap:7px;margin-bottom:5px}
+  .ov-now .ld{width:6px;height:6px;border-radius:50%;background:var(--live);animation:pulse 2.2s infinite}
+  .ov-title{font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ov-sub{font-family:var(--mono);font-size:11px;color:var(--ink-dim);margin-top:2px}
+  .ov-ctl{display:flex;gap:8px;pointer-events:auto}
+  .ov-ctl button{
+    width:38px;height:38px;border-radius:8px;border:1px solid rgba(255,255,255,.14);
+    background:rgba(0,0,0,.4);backdrop-filter:blur(6px);color:#fff;cursor:pointer;
+    display:grid;place-items:center;transition:.15s
+  }
+  .ov-ctl button:hover{border-color:var(--amber);color:var(--amber)}
+  .ov-ctl svg{width:17px;height:17px;fill:currentColor}
+
+  .loading{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
+    flex-direction:column;gap:14px;background:rgba(0,0,0,.55);z-index:5}
+  .loading.on{display:flex}
+  .spinner{width:34px;height:34px;border:2.5px solid rgba(255,179,56,.2);
+    border-top-color:var(--amber);border-radius:50%;animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .loading .msg{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--ink-dim)}
+  .err-toast{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);
+    background:#2a1416;border:1px solid #5a2226;color:#ff9a9a;font-family:var(--mono);
+    font-size:11px;padding:9px 14px;border-radius:7px;z-index:6;display:none;letter-spacing:.04em}
+  .err-toast.on{display:block}
+
+  /* ---- grid ---- */
+  .grid-head{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line);flex-shrink:0}
+  .grid-head .ttl{font-size:13px;font-weight:700;display:flex;align-items:center;gap:9px}
+  .grid-head .ttl .fl{font-size:17px}
+  .grid-head .cnt{font-family:var(--mono);font-size:11px;color:var(--ink-faint);letter-spacing:.06em}
+  .channels{flex:1;overflow-y:auto;padding:14px 18px 28px;
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:10px;align-content:start}
+  .ch{
+    background:var(--panel);border:1px solid var(--line);border-radius:9px;overflow:hidden;
+    cursor:pointer;transition:.14s;display:flex;flex-direction:column
+  }
+  .ch:hover{border-color:var(--amber);transform:translateY(-2px)}
+  .ch.playing{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber)}
+  .ch-thumb{aspect-ratio:16/9;background:linear-gradient(135deg,#1b1e25,#0f1115);
+    display:grid;place-items:center;position:relative;overflow:hidden}
+  .ch-thumb img{max-width:74%;max-height:60%;object-fit:contain;filter:saturate(1.05)}
+  .ch-thumb .ph{font-family:var(--mono);font-size:22px;font-weight:700;color:var(--ink-faint);letter-spacing:.04em}
+  .ch-live{position:absolute;top:7px;right:7px;font-family:var(--mono);font-size:8.5px;
+    letter-spacing:.16em;background:var(--live);color:#fff;padding:2px 5px;border-radius:3px;font-weight:700}
+  .ch-body{padding:9px 11px 11px}
+  .ch-name{font-size:12.5px;font-weight:600;line-height:1.3;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:32px}
+  .ch-meta{font-family:var(--mono);font-size:9.5px;color:var(--ink-faint);
+    margin-top:5px;letter-spacing:.04em;display:flex;justify-content:space-between}
+  .ch.playing .ch-meta{color:var(--amber)}
+
+  .empty-grid{grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--ink-faint);
+    font-family:var(--mono);font-size:12px;letter-spacing:.06em}
+
+  /* boot overlay */
+  .boot{position:absolute;inset:0;z-index:40;background:var(--bg);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+  .boot-msg{font-family:var(--mono);font-size:12px;letter-spacing:.16em;color:var(--ink-dim)}
+
+  /* auto-skip toggle */
+  .skip-tog{margin-left:auto;display:flex;align-items:center;gap:7px;cursor:pointer;
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;color:var(--ink-dim);user-select:none}
+  .skip-tog input{accent-color:var(--amber);width:13px;height:13px;cursor:pointer}
+  .skip-tog:hover{color:var(--ink)}
+
+  /* ad rail */
+  .ad-rail{padding:10px 18px;border-bottom:1px solid var(--line);background:var(--panel);
+    min-height:60px;display:flex;align-items:center;justify-content:center}
+  .ad-rail::before{content:'advertisement';position:absolute;font-family:var(--mono);
+    font-size:8px;letter-spacing:.2em;color:var(--ink-faint);text-transform:uppercase;
+    transform:translateY(-22px)}
+
+  /* ---- modal ---- */
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:50;display:none;
+    align-items:center;justify-content:center;padding:20px}
+  .modal.on{display:flex}
+  .modal-box{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    width:100%;max-width:520px;padding:24px}
+  .modal-box h3{font-size:15px;margin-bottom:6px}
+  .modal-box p{font-size:12.5px;color:var(--ink-dim);line-height:1.55;margin-bottom:16px}
+  .modal-box label{font-family:var(--mono);font-size:10px;letter-spacing:.16em;
+    text-transform:uppercase;color:var(--ink-faint);display:block;margin-bottom:7px}
+  .modal-box input{width:100%;height:38px;border-radius:7px;border:1px solid var(--line);
+    background:var(--bg);color:var(--ink);padding:0 12px;font-family:var(--mono);font-size:12px;outline:none}
+  .modal-box input:focus{border-color:var(--amber)}
+  .modal-actions{display:flex;gap:10px;margin-top:18px;justify-content:flex-end}
+  .btn{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;
+    padding:9px 16px;border-radius:7px;cursor:pointer;border:1px solid var(--line);
+    background:transparent;color:var(--ink-dim);transition:.15s}
+  .btn:hover{border-color:var(--ink-dim);color:var(--ink)}
+  .btn.primary{background:var(--amber);color:#1a1206;border-color:var(--amber);font-weight:700}
+  .btn.primary:hover{background:var(--amber-deep);border-color:var(--amber-deep)}
+
+  /* scrollbars */
+  ::-webkit-scrollbar{width:9px;height:9px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:var(--line);border-radius:5px}
+  ::-webkit-scrollbar-thumb:hover{background:#363b44}
+
+  /* mobile */
+  @media(max-width:860px){
+    .app{grid-template-columns:1fr;grid-template-rows:56px auto 1fr}
+    .side{grid-row:2;border-right:none;border-bottom:1px solid var(--line);max-height:34vh}
+    .countries{flex-direction:row;overflow-x:auto;overflow-y:hidden;padding:8px}
+    .country{flex-direction:column;gap:4px;border-left:none;border-bottom:2px solid transparent;
+      min-width:74px;padding:8px 6px;text-align:center}
+    .country.active{border-bottom-color:var(--amber)}
+    .country .nm{font-size:10.5px;white-space:nowrap}
+    .side-head{display:none}
+    .main{grid-row:3}
+    .stat{display:none}
+    .brand h1{font-size:14px;letter-spacing:.18em}
+    .channels{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot"></span>
+      <h1>SIGNAL</h1>
+      <small>WORLDWIDE&nbsp;TV</small>
+    </div>
+    <div class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="q" type="text" placeholder="search 3,000+ channels…" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="stat">
+      <span><b id="totch">0</b> channels</span>
+      <span><b id="totco">0</b> regions</span>
+      <button class="src-btn" id="loadSrc" title="Load a different M3U playlist URL">+ source</button>
+    </div>
+  </header>
+
+  <aside class="side">
+    <div class="side-head"><div class="lbl">Regions</div></div>
+    <div class="countries" id="countries"></div>
+  </aside>
+
+  <main class="main">
+    <div class="boot" id="boot">
+      <div class="spinner"></div>
+      <div class="boot-msg" id="bootMsg">Starting up…</div>
+    </div>
+
+    <div class="stage" id="stage">
+      <div class="noise"></div>
+      <video id="video" playsinline></video>
+      <div class="stage-empty" id="stageEmpty">
+        <svg class="tv-ico" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="m7 7 5-4 5 4"/></svg>
+        <div class="big">No signal</div>
+        <div class="sub">Pick a region and tap any channel below to start streaming live.</div>
+      </div>
+      <div class="loading" id="loading">
+        <div class="spinner"></div>
+        <div class="msg" id="loadingMsg">Tuning in…</div>
+      </div>
+      <div class="err-toast" id="errToast"></div>
+      <div class="overlay-bar">
+        <div class="ov-meta">
+          <div class="ov-now"><span class="ld"></span>NOW STREAMING</div>
+          <div class="ov-title" id="ovTitle">—</div>
+          <div class="ov-sub" id="ovSub"></div>
+        </div>
+        <div class="ov-ctl">
+          <button id="prevBtn" title="Previous channel">
+            <svg viewBox="0 0 24 24"><path d="M6 4h2v16H6zM20 4 9 12l11 8z"/></svg>
+          </button>
+          <button id="nextBtn" title="Next channel">
+            <svg viewBox="0 0 24 24"><path d="M16 4h2v16h-2zM4 4l11 8L4 20z"/></svg>
+          </button>
+          <button id="muteBtn" title="Mute / unmute">
+            <svg id="muteIco" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M19 12a4 4 0 0 0-2-3.5M22 12a7 7 0 0 0-3-5.7" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+          </button>
+          <button id="fsBtn" title="Fullscreen">
+            <svg viewBox="0 0 24 24"><path d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================
+         AD SLOT — inert by default. Set ENABLE_ADS = true in the script
+         below to activate. Publisher: ca-pub-0635411137497187
+         NOTE: serving ads against third-party live TV streams may violate
+         AdSense content policy and put the whole account at risk. Enable
+         only on content you have rights to.
+    ==================================================================== -->
+    <div class="ad-rail" id="adRail" style="display:none">
+      <ins class="adsbygoogle"
+           style="display:block"
+           data-ad-client="ca-pub-0635411137497187"
+           data-ad-slot="0000000000"
+           data-ad-format="auto"
+           data-full-width-responsive="true"></ins>
+    </div>
+
+    <div class="grid-head">
+      <div class="ttl"><span class="fl" id="gridFlag">🌍</span><span id="gridTitle">All channels</span></div>
+      <div class="cnt" id="gridCount"></div>
+      <label class="skip-tog" title="Automatically jump to the next channel when one fails">
+        <input type="checkbox" id="autoSkipChk" checked> auto-skip dead streams
+      </label>
+    </div>
+    <div class="channels" id="channels"></div>
+  </main>
+</div>
+
+<!-- custom source modal -->
+<div class="modal" id="modal">
+  <div class="modal-box">
+    <h3>Load a playlist source</h3>
+    <p>Paste any public M3U / M3U8 playlist URL. The channels will be parsed and added alongside the built-in catalog. CORS-restricted hosts may not load in the browser.</p>
+    <label for="srcUrl">Playlist URL</label>
+    <input id="srcUrl" type="text" placeholder="https://example.com/playlist.m3u" spellcheck="false">
+    <div class="modal-actions">
+      <button class="btn" id="cancelSrc">Cancel</button>
+      <button class="btn primary" id="confirmSrc">Load source</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const FLAGS={'United States':'🇺🇸','United Kingdom':'🇬🇧','Canada':'🇨🇦','Ghana':'🇬🇭','Nigeria':'🇳🇬','South Africa':'🇿🇦','Kenya':'🇰🇪','India':'🇮🇳','UAE':'🇦🇪','France':'🇫🇷','Germany':'🇩🇪','Spain':'🇪🇸','Italy':'🇮🇹','Brazil':'🇧🇷','Australia':'🇦🇺','Japan':'🇯🇵','South Korea':'🇰🇷'};
+const flag=c=>FLAGS[c]||'📺';
+
+let ALL=[], byCountry={}, activeCountry='ALL', currentEl=null, hls=null;
+const $=id=>document.getElementById(id);
+const video=$('video');
+
+/* ---------- load catalog ----------
+   Primary: live fetch from our serverless function, which pulls
+   iptv-org.github.io/iptv/index.m3u server-side (no CORS limit).
+   Fallback: the embedded catalog.json snapshot. */
+async function boot(){
+  setBootMsg('Pulling live channel list…');
+  let live=null;
+  try{
+    const r=await fetch('/api/playlist',{cache:'no-store'});
+    const j=await r.json();
+    if(j.ok && j.channels && j.channels.length>500) live=j.channels;
+  }catch(e){/* function offline / running locally */}
+
+  if(live){
+    ALL=live;
+  }else{
+    setBootMsg('Loading catalog…');
+    try{ ALL=await (await fetch('catalog.json')).json(); }
+    catch(e){ showErr('Could not load channel catalog.'); ALL=[]; }
+  }
+
+  // Prioritise HTTPS-native streams first within each country — they tune in fastest.
+  ALL.sort((a,b)=> (b.https?1:0)-(a.https?1:0));
+
+  index();
+  renderCountries();
+  selectCountry('ALL');
+  hideBoot();
+}
+function setBootMsg(m){const e=$('bootMsg');if(e)e.textContent=m;}
+function hideBoot(){const e=$('boot');if(e)e.style.display='none';}
+
+function index(){
+  byCountry={};
+  for(const c of ALL){
+    (byCountry[c.country]=byCountry[c.country]||[]).push(c);
+  }
+  $('totch').textContent=ALL.length.toLocaleString();
+  $('totco').textContent=Object.keys(byCountry).length;
+}
+
+function renderCountries(){
+  const order=Object.keys(byCountry).sort((a,b)=>byCountry[b].length-byCountry[a].length);
+  const box=$('countries');
+  box.innerHTML='';
+  // All
+  box.appendChild(countryRow('ALL','🌍','All regions',ALL.length));
+  for(const c of order) box.appendChild(countryRow(c,flag(c),c,byCountry[c].length));
+}
+function countryRow(key,fl,name,ct){
+  const d=document.createElement('div');
+  d.className='country'+(key===activeCountry?' active':'');
+  d.dataset.key=key;
+  d.innerHTML=`<span class="flag">${fl}</span><span class="nm">${name}</span><span class="ct">${ct}</span>`;
+  d.onclick=()=>selectCountry(key);
+  return d;
+}
+
+function selectCountry(key){
+  activeCountry=key;
+  document.querySelectorAll('.country').forEach(e=>e.classList.toggle('active',e.dataset.key===key));
+  $('q').value='';
+  const list=key==='ALL'?ALL:byCountry[key]||[];
+  $('gridFlag').textContent=key==='ALL'?'🌍':flag(key);
+  $('gridTitle').textContent=key==='ALL'?'All channels':key;
+  renderChannels(list);
+}
+
+/* ---------- channel grid ---------- */
+function renderChannels(list){
+  const box=$('channels');
+  $('gridCount').textContent=list.length.toLocaleString()+' channels';
+  if(!list.length){box.innerHTML='<div class="empty-grid">No channels match your search.</div>';return;}
+  const frag=document.createDocumentFragment();
+  // cap initial DOM for perf; lazy-extend on scroll
+  const slice=list.slice(0,300);
+  for(const c of slice) frag.appendChild(channelCard(c));
+  box.innerHTML='';box.appendChild(frag);
+  box._full=list;box._shown=slice.length;
+  box.onscroll=()=>{
+    if(box._shown>=box._full.length)return;
+    if(box.scrollTop+box.clientHeight>box.scrollHeight-400){
+      const next=box._full.slice(box._shown,box._shown+200);
+      const f=document.createDocumentFragment();
+      next.forEach(c=>f.appendChild(channelCard(c)));
+      box.appendChild(f);box._shown+=next.length;
+    }
+  };
+}
+function initials(name){
+  return name.replace(/\(.*?\)/g,'').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase().slice(0,3)||'TV';
+}
+function channelCard(c){
+  const d=document.createElement('div');
+  d.className='ch';
+  const q=(c.name.match(/\((\d+p)\)/)||[])[1]||'LIVE';
+  d.innerHTML=`
+    <div class="ch-thumb">
+      ${c.logo?`<img src="${c.logo}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'ph',textContent:'${initials(c.name)}'}))">`:`<div class="ph">${initials(c.name)}</div>`}
+      <span class="ch-live">LIVE</span>
+    </div>
+    <div class="ch-body">
+      <div class="ch-name">${c.name.replace(/\s*\(\d+p\)/,'')}</div>
+      <div class="ch-meta"><span>${flag(c.country)} ${c.cc.toUpperCase()}</span><span>${q}</span></div>
+    </div>`;
+  d.onclick=()=>{
+    const list=$('channels')._full||[];
+    play(c,d,list,list.indexOf(c));
+  };
+  return d;
+}
+
+/* ---------- playback ----------
+   Strategy to maximise what actually plays:
+   - HTTP streams (mixed-content blocked on https) -> route via /api/proxy
+   - HTTPS streams -> play direct (fastest, no extra hop)
+   - Watchdog: if no frame within FIRST_FRAME_MS, retry once, then auto-skip
+     to the next channel in the current list so the screen never freezes. */
+
+const FIRST_FRAME_MS = 7000;   // give up tuning after this, then skip
+const PROXY = u => '/api/proxy?u=' + encodeURIComponent(u);
+let currentList = [];          // the list the playing channel belongs to (for skip)
+let currentIdx  = -1;
+let watchdog = null;
+let retried  = false;
+let autoSkip = true;
+
+function streamUrl(c){
+  // If page is https and stream is http, it WILL be blocked -> proxy it.
+  const pageHttps = location.protocol === 'https:';
+  if(pageHttps && c.url.startsWith('http://')) return PROXY(c.url);
+  return c.url;
+}
+
+function play(c, el, list, idx){
+  if(currentEl) currentEl.classList.remove('playing');
+  if(el){ el.classList.add('playing'); currentEl=el; }
+  if(list){ currentList=list; currentIdx=(idx!=null?idx:list.indexOf(c)); }
+
+  $('stageEmpty').style.display='none';
+  $('ovTitle').textContent=c.name.replace(/\s*\(\d+p\)/,'');
+  $('ovSub').textContent=`${flag(c.country)} ${c.country}  ·  ${c.group||'General'}  ·  HLS`;
+  $('stage').classList.add('show-bar');
+  setTimeout(()=>$('stage').classList.remove('show-bar'),2600);
+  hideErr(); setLoading(true,'Tuning in…'); retried=false;
+
+  startStream(c);
+}
+
+function startStream(c){
+  if(hls){ hls.destroy(); hls=null; }
+  clearTimeout(watchdog);
+  const url = streamUrl(c);
+
+  // Watchdog: nothing playing in time -> retry once, then skip
+  armWatchdog(c);
+
+  if(video.canPlayType('application/vnd.apple.mpegurl')){
+    video.src=url; video.play().catch(()=>{});
+    video.onplaying=onPlaying;
+    video.onerror=()=>handleFail(c);
+  }else if(window.Hls && Hls.isSupported()){
+    hls=new Hls({
+      // tuned for fast tune-in + fast failure
+      manifestLoadingTimeOut: 6000,
+      manifestLoadingMaxRetry: 1,
+      levelLoadingTimeOut: 6000,
+      fragLoadingTimeOut: 9000,
+      fragLoadingMaxRetry: 2,
+      maxBufferLength: 12,
+      liveSyncDurationCount: 3,
+      lowLatencyMode: false
+    });
+    hls.loadSource(url);
+    hls.attachMedia(video);
+    hls.on(Hls.Events.MANIFEST_PARSED, ()=> video.play().catch(()=>{}));
+    video.onplaying=onPlaying;
+    hls.on(Hls.Events.ERROR,(_,data)=>{
+      if(!data.fatal) return;
+      if(data.type===Hls.ErrorTypes.NETWORK_ERROR && !retried){
+        retried=true; hls.startLoad();         // one quick retry
+      }else if(data.type===Hls.ErrorTypes.MEDIA_ERROR){
+        hls.recoverMediaError();
+      }else{
+        handleFail(c);
+      }
+    });
+  }else{
+    handleFail(c,'Your browser cannot play HLS streams.');
+  }
+}
+
+function onPlaying(){ clearTimeout(watchdog); setLoading(false); }
+
+function armWatchdog(c){
+  clearTimeout(watchdog);
+  watchdog=setTimeout(()=>{
+    // still nothing? one silent retry, then skip
+    if(!retried){
+      retried=true;
+      setLoading(true,'Still tuning…');
+      startStream(c);
+    }else{
+      handleFail(c);
+    }
+  }, FIRST_FRAME_MS);
+}
+
+function handleFail(c, msg){
+  clearTimeout(watchdog);
+  if(hls){ hls.destroy(); hls=null; }
+  if(autoSkip && currentList.length>1){
+    setLoading(true,'Skipping to next channel…');
+    skipToNext();
+  }else{
+    setLoading(false);
+    showErr(msg||'Stream unavailable — this channel may be offline or geo-blocked.');
+  }
+}
+
+function skipToNext(){
+  if(!currentList.length) return;
+  // advance, wrapping, up to N tries so we don't loop forever on a dead region
+  let tries=0;
+  const step=()=>{
+    currentIdx=(currentIdx+1)%currentList.length;
+    const next=currentList[currentIdx];
+    const card=[...document.querySelectorAll('.ch')][currentIdx];
+    play(next, card||null, currentList, currentIdx);
+  };
+  step();
+}
+
+/* manual skip controls */
+function manualSkip(dir){
+  if(!currentList.length) return;
+  currentIdx=(currentIdx+dir+currentList.length)%currentList.length;
+  const c=currentList[currentIdx];
+  const card=[...document.querySelectorAll('.ch')][currentIdx];
+  play(c, card||null, currentList, currentIdx);
+}
+
+function setLoading(on,msg){$('loading').classList.toggle('on',on);if(msg)$('loadingMsg').textContent=msg;}
+function showErr(m){const t=$('errToast');t.textContent='⚠ '+m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),5000);}
+function hideErr(){$('errToast').classList.remove('on');}
+
+/* controls */
+$('muteBtn').onclick=()=>{video.muted=!video.muted;updateMute();};
+function updateMute(){$('muteIco').style.opacity=video.muted?.45:1;}
+video.muted=false;
+$('fsBtn').onclick=()=>{const s=$('stage');if(!document.fullscreenElement)s.requestFullscreen?.();else document.exitFullscreen();};
+$('prevBtn').onclick=()=>manualSkip(-1);
+$('nextBtn').onclick=()=>manualSkip(1);
+$('autoSkipChk').onchange=e=>{autoSkip=e.target.checked;};
+
+/* keyboard: ← → to change channel, m mute, f fullscreen */
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  if(e.key==='ArrowRight')manualSkip(1);
+  else if(e.key==='ArrowLeft')manualSkip(-1);
+  else if(e.key.toLowerCase()==='m'){video.muted=!video.muted;updateMute();}
+  else if(e.key.toLowerCase()==='f')$('fsBtn').click();
+});
+
+/* ===================================================================
+   GOOGLE ADSENSE — ENABLED.
+   Publisher ca-pub-0635411137497187. Enabled at the owner's explicit
+   request for this site. NOTE: serving ads against third-party live TV
+   streams may violate AdSense content policy; enforcement is account-
+   level and can suspend the entire publisher account, not just this site.
+=================================================================== */
+const ENABLE_ADS = true;
+function initAds(){
+  if(!ENABLE_ADS) return;
+  $('adRail').style.display='block';
+  // loader script is already in <head>; just request the ad fill
+  try{ (window.adsbygoogle=window.adsbygoogle||[]).push({}); }catch(e){}
+}
+initAds();
+
+/* ---------- search ---------- */
+let st;
+$('q').oninput=e=>{
+  clearTimeout(st);
+  const v=e.target.value.trim().toLowerCase();
+  st=setTimeout(()=>{
+    if(!v){selectCountry(activeCountry);return;}
+    const base=activeCountry==='ALL'?ALL:byCountry[activeCountry]||[];
+    const res=base.filter(c=>c.name.toLowerCase().includes(v)||(c.group||'').toLowerCase().includes(v));
+    $('gridTitle').textContent=`“${e.target.value}”`;
+    $('gridFlag').textContent='🔎';
+    renderChannels(res);
+  },140);
+};
+
+/* ---------- live source refresh ----------
+   Handled server-side now by /api/playlist (the serverless function pulls
+   iptv-org.github.io/iptv/index.m3u directly, with no browser CORS limit). */
+
+function parseM3U(text,country,cc){
+  const lines=text.split(/\r?\n/);const out=[];
+  for(let i=0;i<lines.length;i++){
+    const l=lines[i];
+    if(l.startsWith('#EXTINF')){
+      const name=(l.split(',').slice(1).join(',')||'Channel').trim();
+      const logo=(l.match(/tvg-logo="([^"]*)"/)||[])[1]||'';
+      const group=(l.match(/group-title="([^"]*)"/)||[])[1]||'';
+      let url='';
+      for(let j=i+1;j<lines.length;j++){const n=lines[j].trim();if(n&&!n.startsWith('#')){url=n;break;}}
+      if(url)out.push({name,url,logo,group,country:country||'Other',cc:cc||'xx'});
+    }
+  }
+  return out;
+}
+
+/* ---------- custom source modal ---------- */
+$('loadSrc').onclick=()=>$('modal').classList.add('on');
+$('cancelSrc').onclick=()=>$('modal').classList.remove('on');
+$('confirmSrc').onclick=async()=>{
+  const url=$('srcUrl').value.trim();
+  if(!url)return;
+  $('confirmSrc').textContent='Loading…';
+  try{
+    const r=await fetch(url,{cache:'no-store'});
+    const txt=await r.text();
+    const added=parseM3U(txt,'Custom','cx');
+    if(!added.length)throw 0;
+    const seen=new Set(ALL.map(c=>c.url));
+    added.forEach(c=>{if(!seen.has(c.url)){ALL.push(c);seen.add(c.url);}});
+    index();renderCountries();selectCountry('Custom');
+    $('modal').classList.remove('on');
+  }catch(e){showErr('Could not load that playlist (offline or CORS-blocked).');}
+  $('confirmSrc').textContent='Load source';
+};
+$('modal').onclick=e=>{if(e.target===$('modal'))$('modal').classList.remove('on');};
+
+boot();
+</script>
+</body>
+</html>

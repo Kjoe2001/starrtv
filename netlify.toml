@@ -1,0 +1,28 @@
+# Netlify configuration for SIGNAL live TV
+
+[build]
+  publish = "."
+  functions = "netlify/functions"
+
+# Friendly routes -> serverless functions
+[[redirects]]
+  from = "/api/playlist"
+  to = "/.netlify/functions/playlist"
+  status = 200
+
+[[redirects]]
+  from = "/api/proxy"
+  to = "/.netlify/functions/proxy"
+  status = 200
+
+# SPA fallback (single page)
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "SAMEORIGIN"
+    Referrer-Policy = "no-referrer"
